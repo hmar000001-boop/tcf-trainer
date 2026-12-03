@@ -1,0 +1,95 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main, master, "feature/**" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Unit tests, lint, debug APK and unsigned release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+
+      - name: Cache checksum-verified Gradle distribution and dependency cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/tcf-trainer/bootstrap
+            ~/.gradle/caches
+            ~/.gradle/notifications
+          key: gradle-${{ runner.os }}-9.9.3-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts', 'build.gradle.kts', 'app/build.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-9.9.3-
+
+      - name: Verify repository policy and metadata
+        run: python3 scripts/verify_project.py
+
+      - name: Verify pinned Gradle bootstrap
+        run: ./gradlew --version
+
+      - name: Run unit tests, lint and assemble debug/release APK
+        run: ./gradlew clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease
+
+      - name: Verify merged APK remains offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          for APK in \
+            "app/build/outputs/apk/debug/app-debug.apk" \
+            "app/build/outputs/apk/release/app-release-unsigned.apk"; do
+            test -f "$APK"
+            PERMISSIONS=$("$AAPT" dump permissions "$APK")
+            if grep -q "android.permission.INTERNET" <<< "$PERMISSIONS"; then
+              echo "The merged APK unexpectedly requests INTERNET permission: $APK"
+              exit 1
+            fi
+            echo "PASS: $APK does not request android.permission.INTERNET"
+          done
+
+      - name: Upload APK artifacts
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tcf-trainer-v3-apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tcf-trainer-v3-build-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results*
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
