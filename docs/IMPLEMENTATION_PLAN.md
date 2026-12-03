@@ -44,7 +44,7 @@ Future TCF variants must implement the common exam-profile contract and register
 
 ### Acceptance criteria
 - [ ] `scripts/verify_project.py` exits successfully on a clean runner.
-- [ ] CI provisions JDK 17, Android SDK Platform 37 (API 37.1 minor API compile target), Build Tools 36.0.0 and Gradle 9.9.3.
+- [ ] CI provisions JDK 17, Android SDK Platform 37.1 (`platforms;android-37.1`), Build Tools 36.0.0 and Gradle 9.9.3.
 - [ ] `testDebugUnitTest`, `lintDebug` and `assembleDebug` all succeed.
 - [ ] CI uploads the debug APK and test/lint reports.
 - [ ] No API key, signing key, model download or personal data is required by CI.

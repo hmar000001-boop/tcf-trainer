@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.1 — Android SDK CI package correction (2026-12-03)
+
+- Fix the GitHub Actions SDK setup failure by installing the exact `platforms;android-37.1` package required by the configured `compileSdk` instead of the nonexistent unsuffixed `platforms;android-37` package.
+- Align the repository verifier, build instructions, toolchain decision and progress log with the exact SDK package ID.
+
 ## 3.0.0 — V3 final preparation product (2026-12-03)
 
 - Add full profile-driven timed mock exams for TCF Canada and TCF tout public.

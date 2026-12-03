@@ -165,7 +165,7 @@ def main() -> None:
 
     ci_workflow = read(".github/workflows/android-ci.yml")
     for required_ci_value in (
-        "platforms;android-37",
+        "platforms;android-37.1",
         "build-tools;36.0.0",
         "./gradlew clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease",
         "Verify merged APK remains offline",

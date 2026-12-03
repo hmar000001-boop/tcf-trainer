@@ -79,6 +79,13 @@ Current native inference artifacts target **arm64-v8a only**. x86_64 emulator su
 
 ## Progress log
 
+### 2026-12-03 — Correct Android 17 SDK package identifier in CI
+
+- Diagnosed the first GitHub Actions failure: CI requested the nonexistent package `platforms;android-37`, while the app's Gradle configuration explicitly compiles against Android API 37.1. Android 37 SDK platform package identifiers include the minor version, so the matching package is `platforms;android-37.1`.
+- Updated the workflow install command to request `platforms;android-37.1` and updated the repository policy verifier and toolchain documentation to enforce the same exact package. The Build Tools 36.0.0 pin and offline manifest checks remain unchanged.
+- The SDK installation failure is fixed at the configuration level. This archive does not claim a successful GitHub-hosted SDK installation or Android Gradle build; rerun CI and record the result below.
+
+
 ### 2026-12-03 — V3 implementation and audit
 
 - Audited V2 and fixed the mock-plan content-version default and `const val` feedback-prompt compile defects found during review.

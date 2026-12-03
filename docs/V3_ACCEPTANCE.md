@@ -29,7 +29,7 @@ This local harness is a supplemental validation only; it does not replace Gradle
 ## CI acceptance
 
 - [x] Workflow runs `scripts/verify_project.py`.
-- [x] Workflow provisions JDK 17, Android SDK API 37, Build Tools 36.0.0 and invokes the checksum-verified Gradle 9.9.3 bootstrap launcher.
+- [x] Workflow requests JDK 17, Android SDK Platform 37.1 (`platforms;android-37.1`), Build Tools 36.0.0 and invokes the checksum-verified Gradle 9.9.3 bootstrap launcher.
 - [x] Workflow runs `clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease`.
 - [x] Workflow checks debug and unsigned release APK permissions for absence of `android.permission.INTERNET`.
 - [x] Workflow uploads debug APK, unsigned release APK and test/lint reports.

@@ -55,6 +55,8 @@ Requirements:
 - JDK 17.
 - Android SDK Platform 37.1 and Build Tools 36.0.0.
 - Android Studio compatible with AGP 9.4.1.
+
+Install the matching SDK packages with `sdkmanager --install "platforms;android-37.1" "build-tools;36.0.0" "platform-tools"`. Android 37 platform package IDs include the minor version; `platforms;android-37` is not a valid package.
 - An arm64-v8a Android device running API 26 or later for the current native AI runtime.
 
 The repository includes `./gradlew` and `gradlew.bat`. These are small self-bootstrapping launchers, not the standard Gradle Wrapper JAR: they download the pinned Gradle 9.9.3 binary distribution, verify the official SHA-256 published by Gradle, cache it under `GRADLE_USER_HOME`, then execute it. First use requires network access to obtain Gradle. Subsequent builds use the cached distribution. The Android app itself still has no internet permission.
