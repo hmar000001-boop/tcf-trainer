@@ -187,7 +187,7 @@ V1 source is considered feature-complete when V1.1–V1.4 are implemented and th
 ## V2.2 — Offline speech capture and recognition
 
 ### Implemented work
-- Request Android `RECORD_AUDIO` only after the candidate taps the dictation action.
+- Request Android `RECORD_AUDIO` only after the candidate taps the dictation action; independently re-check permission inside the recorder immediately before `AudioRecord` construction and handle revocation races.
 - Capture foreground push-to-talk at 16 kHz mono PCM16 and package the result as a temporary WAV.
 - Integrate multilingual Whisper through `LocalWhisperTranscriber`, with model caching and explicit French language selection.
 - Display the transcript in an editable input before it is submitted to the tutor.

@@ -1,5 +1,8 @@
 package org.tcftrainer.app.audio
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -14,7 +17,8 @@ import java.io.RandomAccessFile
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Foreground, push-to-talk recorder. Produces 16 kHz mono PCM WAV for the offline recognizer. */
-class LocalWavRecorder(private val outputDirectory: File) : AutoCloseable {
+class LocalWavRecorder(context: Context, private val outputDirectory: File) : AutoCloseable {
+    private val appContext = context.applicationContext
     private val recording = AtomicBoolean(false)
     @Volatile private var audioRecord: AudioRecord? = null
     @Volatile private var worker: Thread? = null
@@ -26,6 +30,11 @@ class LocalWavRecorder(private val outputDirectory: File) : AutoCloseable {
 
     fun start(): Result<Unit> = runCatching {
         check(!recording.get()) { "Un enregistrement est déjà en cours." }
+        // The UI requests permission before calling start(), but permission can be revoked
+        // between that check and this operation. Guard the privileged API at its boundary.
+        if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            throw SecurityException(MICROPHONE_PERMISSION_MESSAGE)
+        }
         outputDirectory.mkdirs()
         cleanupStaleRecordings()
         val bufferBytes = AudioRecord.getMinBufferSize(
@@ -35,13 +44,18 @@ class LocalWavRecorder(private val outputDirectory: File) : AutoCloseable {
         )
         check(bufferBytes > 0) { "L'enregistrement audio n'est pas pris en charge sur cet appareil." }
 
-        val recorder = AudioRecord(
-            MediaRecorder.AudioSource.MIC,
-            SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            maxOf(bufferBytes, SAMPLE_RATE * BYTES_PER_SAMPLE),
-        )
+        val recorder = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(bufferBytes, SAMPLE_RATE * BYTES_PER_SAMPLE),
+            )
+        } catch (error: SecurityException) {
+            // Also cover a permission/privacy-toggle race after the explicit check above.
+            throw SecurityException(MICROPHONE_PERMISSION_MESSAGE, error)
+        }
         check(recorder.state == AudioRecord.STATE_INITIALIZED) {
             recorder.release()
             "Impossible d'initialiser le microphone. Vérifie ses autorisations."
@@ -62,6 +76,9 @@ class LocalWavRecorder(private val outputDirectory: File) : AutoCloseable {
             recorder.release()
             raw.delete()
             audioRecord = null
+            if (error is SecurityException) {
+                throw SecurityException(MICROPHONE_PERMISSION_MESSAGE, error)
+            }
             throw error
         }
     }
@@ -204,6 +221,7 @@ class LocalWavRecorder(private val outputDirectory: File) : AutoCloseable {
     }
 
     companion object {
+        private const val MICROPHONE_PERMISSION_MESSAGE = "L'autorisation du microphone est nécessaire. Autorise le microphone puis réessaie."
         private const val SAMPLE_RATE = 16_000
         private const val CHANNELS = 1
         private const val BITS_PER_SAMPLE = 16

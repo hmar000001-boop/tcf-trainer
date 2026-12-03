@@ -37,3 +37,8 @@ AGP 9.4 requires at least Gradle 9.6.0 and JDK 17; the project pins Gradle 9.9.3
 ### Compose API imports in feature screens
 
 Compose APIs must be imported from their owning package: use `androidx.compose.runtime.saveable.rememberSaveable` for saveable state and `androidx.compose.foundation.horizontalScroll` for horizontal scrolling. A missing saveable-state import can also produce misleading follow-on delegate/operator diagnostics, so fix the originating import before changing the state logic.
+
+
+### Runtime microphone permission boundary
+
+The UI requests `RECORD_AUDIO` only after a candidate starts dictation or an oral mock task. `LocalWavRecorder` independently checks `Context.checkSelfPermission` immediately before constructing `AudioRecord`, because Android permissions and microphone privacy access can change between the UI request and native capture. Security exceptions from recorder initialization/start are returned as a recoverable French error; permission suppression is not an acceptable lint workaround.

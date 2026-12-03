@@ -79,6 +79,14 @@ Current native inference artifacts target **arm64-v8a only**. x86_64 emulator su
 
 ## Progress log
 
+### 2026-12-03 — Guard AudioRecord construction against missing/revoked microphone permission
+
+- The next GitHub Actions run successfully compiled debug and release Kotlin, ran `testDebugUnitTest`, and assembled the debug and unsigned release APKs. Both `lintDebug` and `lintRelease` then reported the same blocking `MissingPermission` error at `LocalWavRecorder.kt:38`, where `AudioRecord` was constructed without a permission check inside the recorder.
+- Added an explicit `Context.checkSelfPermission(RECORD_AUDIO)` guard in `LocalWavRecorder.start()` immediately before `AudioRecord` initialization. The recorder now retains only `applicationContext`; both CoachScreen and MockExamScreen pass context when creating it.
+- Added handling for `SecurityException` from `AudioRecord` construction and `startRecording()` to cover a permission/privacy-toggle race after the permission check; partial files and recorder resources are cleaned up and the candidate receives a French recovery message. Existing UI permission requests and keyboard fallback remain in place.
+- Extended `scripts/verify_project.py` to require the recorder-level permission guard, explicit denied-state handling, SecurityException handling and context wiring from both screens.
+- The supplied CI log shows Kotlin compilation, unit tests and debug/release APK assembly completing; the command failed only because lint reported the microphone permission error. Lint has not yet been rerun with this fix, so a clean lint/build is not claimed.
+
 ### 2026-12-03 — Correct MockExamScreen Compose imports after first Android compile
 
 - Diagnosed the next GitHub Actions blocker from the Gradle output: `MockExamScreen.kt` imported `rememberSaveable` from the wrong package (`androidx.compose.runtime` instead of `androidx.compose.runtime.saveable`) and called `Modifier.horizontalScroll` without importing `androidx.compose.foundation.horizontalScroll`.

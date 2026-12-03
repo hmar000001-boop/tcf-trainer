@@ -76,7 +76,7 @@ fun CoachScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val recorder = remember(context) { LocalWavRecorder(FileProvider.recordingDirectory(context)) }
+    val recorder = remember(context) { LocalWavRecorder(context, FileProvider.recordingDirectory(context)) }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     val pageScrollState = rememberScrollState()
 

@@ -236,6 +236,18 @@ def main() -> None:
     recorder = read("app/src/main/java/org/tcftrainer/app/audio/LocalWavRecorder.kt")
     if "cleanupStaleRecordings()" not in recorder or "scheduleFileCleanup" not in recorder:
         fail("Audio recorder must clean stale files and perform teardown off the UI thread")
+    if "appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO)" not in recorder:
+        fail("Audio recorder must independently check RECORD_AUDIO immediately before AudioRecord construction")
+    if "PackageManager.PERMISSION_GRANTED" not in recorder or "MICROPHONE_PERMISSION_MESSAGE" not in recorder:
+        fail("Audio recorder must reject missing microphone permission with a recoverable message")
+    if "catch (error: SecurityException)" not in recorder:
+        fail("Audio recorder must handle permission revocation races around AudioRecord access")
+    for screen_path in (
+        "app/src/main/java/org/tcftrainer/app/ui/screens/CoachScreen.kt",
+        "app/src/main/java/org/tcftrainer/app/ui/screens/MockExamScreen.kt",
+    ):
+        if "LocalWavRecorder(context," not in read(screen_path):
+            fail(f"{screen_path} must provide application context to the guarded audio recorder")
 
     mock_domain = read("app/src/main/java/org/tcftrainer/app/mock/MockExamDomain.kt")
     question_bank = read("app/src/main/java/org/tcftrainer/app/mock/MockExamQuestionBank.kt")

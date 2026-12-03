@@ -89,7 +89,7 @@ fun MockExamScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val recorder = remember(context) {
-        LocalWavRecorder(java.io.File(context.cacheDir, "mock-exam-recordings"))
+        LocalWavRecorder(context, java.io.File(context.cacheDir, "mock-exam-recordings"))
     }
     // A saved run is offered on the home screen first; it is never resumed unexpectedly.
     var serializedCheckpoint by rememberSaveable { mutableStateOf<String?>(null) }

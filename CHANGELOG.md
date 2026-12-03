@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.3 — Runtime microphone permission guard (2026-12-03)
+
+- Add an independent `RECORD_AUDIO` permission check inside `LocalWavRecorder.start()` immediately before audio capture initialization, in addition to the existing UI permission request.
+- Convert permission/privacy-toggle races into a readable French failure and clean up partially initialized recorder resources.
+- Pass application context into both coach and mock-exam recorder instances, and add repository regression checks for the permission boundary.
+
 ## 3.0.2 — Mock-exam Compose compilation correction (2026-12-03)
 
 - Correct the `rememberSaveable` import in `MockExamScreen` to `androidx.compose.runtime.saveable`.
