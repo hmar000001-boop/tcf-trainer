@@ -79,6 +79,15 @@ Current native inference artifacts target **arm64-v8a only**. x86_64 emulator su
 
 ## Progress log
 
+### 2026-12-03 — Correct MockExamScreen Compose imports after first Android compile
+
+- Diagnosed the next GitHub Actions blocker from the Gradle output: `MockExamScreen.kt` imported `rememberSaveable` from the wrong package (`androidx.compose.runtime` instead of `androidx.compose.runtime.saveable`) and called `Modifier.horizontalScroll` without importing `androidx.compose.foundation.horizontalScroll`.
+- Corrected both imports. The reported `!` / `not` error on `isAnalyzingProductions` is a downstream diagnostic caused by the unresolved `rememberSaveable` delegate; no boolean logic change was made.
+- Added static verifier guards for both Compose imports so this exact regression is detected before CI Kotlin compilation.
+- The supplied log shows Kotlin compilation failed for both debug and release. Unit tests, lint and APK assembly were consequently blocked by compilation; this does not establish separate test/lint/package failures.
+- Attempted the exact full Gradle task locally after the patch. The repository launcher could not download pinned Gradle 9.9.3 because this environment cannot resolve `services.gradle.org` (`curl: (6) Could not resolve host`); no Android SDK is installed here either. Therefore the real Android compilation, tests, Lint and APK tasks could not execute locally.
+- Android Gradle build remains unverified in this environment; rerun the full GitHub Actions command to identify any subsequent errors.
+
 ### 2026-12-03 — Correct Android 17 SDK package identifier in CI
 
 - Diagnosed the first GitHub Actions failure: CI requested the nonexistent package `platforms;android-37`, while the app's Gradle configuration explicitly compiles against Android API 37.1. Android 37 SDK platform package identifiers include the minor version, so the matching package is `platforms;android-37.1`.

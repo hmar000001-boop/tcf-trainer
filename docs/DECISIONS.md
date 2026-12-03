@@ -33,3 +33,7 @@
 - Android minSdk 26; compileSdk API 37.1; targetSdk 36; native ABI filter arm64-v8a.
 
 AGP 9.4 requires at least Gradle 9.6.0 and JDK 17; the project pins Gradle 9.9.3. Unix/macOS and Windows launchers download the official binary distribution and validate its published SHA-256 before use. The launchers are self-bootstrapping scripts, not the standard Gradle Wrapper JAR. API 37.1 is configured with the AGP `minorApiLevel` DSL; CI installs the exact Android SDK Platform 37.1 package (`platforms;android-37.1`) and Build Tools 36.0.0. API 37 platform package IDs include a minor version; the unsuffixed `platforms;android-37` package does not exist. Review upstream release notes before upgrading. 【Android AGP compatibility】(https://developer.android.com/build/releases/about-agp)
+
+### Compose API imports in feature screens
+
+Compose APIs must be imported from their owning package: use `androidx.compose.runtime.saveable.rememberSaveable` for saveable state and `androidx.compose.foundation.horizontalScroll` for horizontal scrolling. A missing saveable-state import can also produce misleading follow-on delegate/operator diagnostics, so fix the originating import before changing the state logic.

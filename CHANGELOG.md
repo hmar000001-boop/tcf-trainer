@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.2 — Mock-exam Compose compilation correction (2026-12-03)
+
+- Correct the `rememberSaveable` import in `MockExamScreen` to `androidx.compose.runtime.saveable`.
+- Add the missing `androidx.compose.foundation.horizontalScroll` import used by the question navigator.
+- Extend repository verification to reject these known-invalid/missing Compose imports before CI reaches Kotlin compilation.
+
 ## 3.0.1 — Android SDK CI package correction (2026-12-03)
 
 - Fix the GitHub Actions SDK setup failure by installing the exact `platforms;android-37.1` package required by the configured `compileSdk` instead of the nonexistent unsuffixed `platforms;android-37` package.

@@ -267,6 +267,15 @@ def main() -> None:
     for token in ("systemPrompt", "FilterChip", "showSubmitSectionDialog", "Navigation des questions", "Soumettre l'épreuve"):
         if token not in mock_screen:
             fail(f"Mock exam navigation/review workflow is missing: {token}")
+    # Guard imports used by the mock-exam Compose screen. These APIs live in
+    # saveable runtime and foundation respectively; wrong-package imports can
+    # make the subsequent delegate/operator diagnostics look unrelated.
+    if "import androidx.compose.runtime.saveable.rememberSaveable" not in mock_screen:
+        fail("MockExamScreen must import rememberSaveable from androidx.compose.runtime.saveable")
+    if "import androidx.compose.runtime.rememberSaveable" in mock_screen:
+        fail("MockExamScreen contains an invalid rememberSaveable import")
+    if "import androidx.compose.foundation.horizontalScroll" not in mock_screen:
+        fail("MockExamScreen must import horizontalScroll from androidx.compose.foundation")
 
     # Reject stale V1/V2 copy in the current V3 UI and validate the embedded source manifest.
     ui_sources = "\n".join(
