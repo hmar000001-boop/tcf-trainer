@@ -54,28 +54,37 @@ jobs:
       - name: Run unit tests, lint and assemble debug/release APK
         run: ./gradlew clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease
 
-      - name: Verify merged APK remains offline
+      - name: Verify merged APK networking permissions are narrowly scoped
         shell: bash
         run: |
           set -euo pipefail
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          EXPECTED_PERMISSIONS=$(printf '%s\n' \
+            "android.permission.ACCESS_NETWORK_STATE" \
+            "android.permission.INTERNET" \
+            "android.permission.RECORD_AUDIO" | sort)
           for APK in \
             "app/build/outputs/apk/debug/app-debug.apk" \
             "app/build/outputs/apk/release/app-release-unsigned.apk"; do
             test -f "$APK"
-            PERMISSIONS=$("$AAPT" dump permissions "$APK")
-            if grep -q "android.permission.INTERNET" <<< "$PERMISSIONS"; then
-              echo "The merged APK unexpectedly requests INTERNET permission: $APK"
+            ACTUAL_PERMISSIONS=$("$AAPT" dump permissions "$APK" | \
+              sed -n "s/.*name='\(android.permission.[^']*\)'.*/\1/p" | sort -u)
+            if [[ "$ACTUAL_PERMISSIONS" != "$EXPECTED_PERMISSIONS" ]]; then
+              echo "Unexpected Android permissions in $APK"
+              echo "Expected:"
+              printf '%s\n' "$EXPECTED_PERMISSIONS"
+              echo "Actual:"
+              printf '%s\n' "$ACTUAL_PERMISSIONS"
               exit 1
             fi
-            echo "PASS: $APK does not request android.permission.INTERNET"
+            echo "PASS: $APK declares only RECORD_AUDIO and the two approved model-download permissions"
           done
 
       - name: Upload APK artifacts
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: tcf-trainer-v3-apks
+          name: tcf-trainer-v3.1-apks
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
@@ -86,7 +95,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: tcf-trainer-v3-build-reports
+          name: tcf-trainer-v3.1-build-reports
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results*

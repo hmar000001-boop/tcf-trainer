@@ -1,38 +1,40 @@
-# AI and speech model catalogue — V2
+# AI model catalogue — V3.1
 
-## Integrated runtime dependencies
+TCF Trainer runs inference entirely on the Android device. Model weights are not bundled in the APK or source ZIP. The app offers a curated download list from Hugging Face and retains the Android Storage Access Framework import option for files obtained elsewhere.
 
-| Capability | Dependency | Version | Licence | Current status |
-|---|---|---:|---|---|
-| Local LLM inference | `dev.ffmpegkit-maintained:llama-android` (llama.cpp) | 0.1.1 | MIT | Integrated; native CPU/NEON; arm64-v8a; non-streaming free API |
-| Local ASR | `dev.ffmpegkit-maintained:whisper-android` (whisper.cpp) | 1.0.0 | MIT | Integrated; file-based; arm64-v8a; French set via `language = "fr"` |
-| Speech output | Android `TextToSpeech` | System supplied | System/voice dependent | Integrated; only a French voice flagged as non-network is selected |
+## Curated, pinned model files
 
-These AARs are free, but their upstream wrapper repositories are relatively new and have a small contributor/user footprint. The project pins exact versions, isolates each dependency behind an adapter and should review source, releases, issues, licences and vulnerabilities before upgrades. A future in-house JNI/NDK build or better-maintained runtime may replace either adapter.
+| Role | Catalogue entry | Hugging Face repository | Revision | Approximate size | Licence | SHA-256 |
+|---|---|---|---|---:|---|---|
+| Local chat / teacher | Qwen3 1.7B Q4_K_M | [ggml-org/Qwen3-1.7B-GGUF](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF) | `daeb8e2d528a760970442092f6bf1e55c3b659eb` | 1.28 GB | Apache-2.0 | `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5` |
+| French speech transcription | Whisper Tiny (multilingual) | [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) | `fb5ed9369c26eaf08392504d8446da431e0fffb9` | 77.7 MB | MIT | `be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21` |
+| French speech transcription | Whisper Base (multilingual, recommended starting point) | [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) | `fb5ed9369c26eaf08392504d8446da431e0fffb9` | 148 MB | MIT | `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe` |
+| French speech transcription | Whisper Small (multilingual) | [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) | `fb5ed9369c26eaf08392504d8446da431e0fffb9` | 488 MB | MIT | `1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b` |
 
-## Selected model files
+The revisions above are immutable 40-character Hugging Face commit IDs. The download URLs are generated from these in-app constants. The catalogue does not accept arbitrary repository names, branches, URLs or user-supplied model manifests. Whisper `.en` files are deliberately excluded because they are English-only.
 
-| Role | Initial model | Approx. size | Licence | Import name |
-|---|---|---:|---|---|
-| Conversation / tutor | [ggml-org/Qwen3-1.7B-GGUF](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF), Q4_K_M | 1.28 GB | Apache-2.0 per model card | Any `.gguf` source name |
-| French speech recognition | [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp), `ggml-base.bin` | ~142 MiB | See upstream Whisper model/code licence | `ggml-base.bin` |
+The SHA-256 values and published sizes were checked against the exact Hugging Face file pages for the pinned revisions. The Qwen GGUF file is the `ggml-org` conversion, not an arbitrary third-party quantization. Model and repository maintainers can change their pages or terms; review licences and exact file metadata again before changing the catalogue or redistributing weights.
 
-The Whisper importer also accepts `ggml-small.bin` and `ggml-tiny.bin` (multilingual). It explicitly rejects English-only `.en` names. The model picker enforces exact supported Whisper source filenames and rejects `.en` variants. File validation is still format-level rather than cryptographic and cannot prove publisher identity. GGML model magic is validated as the on-disk little-endian bytes `lmgg`.
+## Download and installation policy
 
-## Model storage and download policy
+- No model weights are bundled in the APK or source ZIP.
+- The app declares `INTERNET` and `ACCESS_NETWORK_STATE` to support the candidate's explicit tap on a curated model's **Télécharger** action and the metered-network confirmation. Android's `INTERNET` permission itself is a normal app-wide permission, not a user prompt or per-feature sandbox; the restriction is enforced architecturally (HTTP transport is confined to `ModelDownloader`) and by CI source/merged-manifest checks.
+- All model requests use HTTPS and a fixed Hugging Face repository, immutable revision and filename. Redirects are followed manually (maximum five hops); every destination must remain HTTPS on `huggingface.co`, a `*.huggingface.co` host, `hf.co` or a `*.hf.co` file-delivery host, with no URL user-info and no nonstandard port. These suffix rules include Hugging Face's documented Xet transfer and regional CDN hosts.
+- Candidate content, prompts, transcripts, recordings, progress and personal data are never included in model-download requests.
+- A model downloads directly into an app-private staging file under `noBackupFilesDir/models`. The file resumes with an HTTP `Range` request after an interruption while the partial file remains.
+- The app verifies the complete SHA-256 hash and file-format magic before atomically promoting the download into the installed model slot. A checksum or format failure cannot replace an existing installed model.
+- The original local document-picker import remains available. Manually imported files receive the existing filename, size and magic checks; the app cannot independently attest the publisher of a manually imported file.
+- Downloads are foreground UI operations. Keep TCF Trainer open while a download runs. If Android stops the process, a later attempt resumes from the retained partial file; no background service continues networking after the process stops.
+- Downloads use an unmetered connection by default. When Android classifies the active connection as metered, the app asks for confirmation and displays the approximate model size before starting.
+- The app contains no account requirement, token, tracking, analytics, cloud inference, upload endpoint or arbitrary model search. The Android networking permission does not itself technically prevent a future developer from adding other network code, so any future network use must go through the approved architecture and CI checks.
 
-- No model weights are included in the APK or source ZIP.
-- The app does not download model files and has no Internet permission.
-- Candidate downloads model files separately and imports via Android Storage Access Framework.
-- The app copies model files to app-private storage; replacement/removal unloads native models first.
-- Current file validation checks the accepted source filename (for Whisper), destination extension, minimum and maximum size (up to 8 GiB for GGUF and 1 GiB for Whisper), and the first four format bytes (`GGUF` for GGUF; `lmgg` for Whisper). It does not calculate a SHA-256 digest or verify a signed publisher manifest. This is not cryptographic authenticity validation.
+## Runtime and device limits
 
-## Hardware profile and limitations
+Qwen3 1.7B Q4_K_M is about 1.28 GB on disk. llama.cpp needs additional RAM for model weights, context and working buffers. The app retains its existing device-memory estimate as a warning, not a compatibility guarantee. Whisper Tiny is the smallest option; Base is the recommended starting point; Small is more demanding and should be tried only on capable devices. Native AARs currently target arm64-v8a.
 
-The Qwen Q4_K_M model file is about 1.28 GB. llama.cpp's upstream Android AAR documentation recommends additional runtime RAM beyond the file size. TCF Trainer estimates working memory per imported model (approximately 1.25 × file size + 512 MiB) and compares the estimate with Android's currently available RAM. This is a warning only, not a guaranteed compatibility test.
+## Licence and provenance
 
-The selected free AAR builds are arm64-v8a only. The LLM AAR documents CPU/NEON inference without Vulkan GPU acceleration and without streaming token output. The Whisper AAR documents file-based transcription without streaming or VAD. Performance, memory, battery and thermal behaviour must be measured on physical devices before broader release claims.
-
-## Licence and redistribution gate
-
-Model pages can change. Verify the model card and exact file revision at the time of download. Do not redistribute model weights from the app without a separate licence and distribution review. Keep the runtime licence/NOTICE texts available in the project and review transitive native components before a public production release.
+- Qwen3 1.7B model repository: Apache-2.0 as shown on the Hugging Face model card.
+- whisper.cpp converted model repository: MIT as shown on the Hugging Face model card.
+- The runtime Android AAR licences and notices are tracked separately in the repository's dependency/licence review.
+- A public download page does not grant TCF Trainer the right to redistribute model weights. The app downloads the upstream files on the candidate's request; it does not package or mirror them.

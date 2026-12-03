@@ -56,6 +56,20 @@ class ModelFileValidatorTest {
     }
 
     @Test
+    fun calculatesSha256ForAFile() {
+        val file = File.createTempFile("tcf-sha-test", ".bin")
+        try {
+            file.writeText("hello", Charsets.UTF_8)
+            assertTrue(
+                ModelFileValidator.sha256(file) ==
+                    "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            )
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun importBackupNamesKeepTheExpectedModelExtension() {
         assertTrue(ModelKind.CHAT.backupFileName.endsWith(".gguf"))
         assertTrue(ModelKind.WHISPER.backupFileName.endsWith(".bin"))

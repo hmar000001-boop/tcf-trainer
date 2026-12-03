@@ -15,7 +15,7 @@
 | D-011 | Content must be original or explicitly licensed | Public availability is not redistribution permission | Never waived without written rights clearance |
 | D-012 | Candidate target is personal study data, not admissions-rule data | Keep product focused on learning | No planned change |
 | D-013 | LLM/ASR adapters are app-owned and swappable | UI and learning flows must not couple directly to native libraries | Keep boundary when runtime changes |
-| D-014 | Model files are manually imported; app never downloads them | Preserve no-INTERNET app policy and user control | No change without explicit user approval |
+| D-014 | Preserve manual model import and add only a curated, user-initiated Hugging Face downloader | Keep both installation paths, pin immutable source revisions and SHA-256, and limit Internet permission to model-file GET requests | Revisit only with explicit product approval and a new privacy/security review |
 | D-015 | Free AAR builds target arm64-v8a only | Current free llama/Whisper AARs package arm64; no unsupported x86 claim | Replace or build multi-ABI native libraries |
 | D-016 | V2 uses turn-based push-to-talk, not streaming/full-duplex | Current free Whisper API is file-based and free LLM API is non-streaming | A properly licensed and maintained streaming runtime is available and benchmarked |
 | D-017 | Whisper model import accepts multilingual model filenames only | English-only `.en` models must not be mistaken for French recognition | If import validation can inspect a trusted signed model manifest |
@@ -42,3 +42,11 @@ Compose APIs must be imported from their owning package: use `androidx.compose.r
 ### Runtime microphone permission boundary
 
 The UI requests `RECORD_AUDIO` only after a candidate starts dictation or an oral mock task. `LocalWavRecorder` independently checks `Context.checkSelfPermission` immediately before constructing `AudioRecord`, because Android permissions and microphone privacy access can change between the UI request and native capture. Security exceptions from recorder initialization/start are returned as a recoverable French error; permission suppression is not an acceptable lint workaround.
+
+### V3.1 — System insets and curated model downloads
+
+- Android 15+ enforces edge-to-edge for apps targeting API 35 or above. `MainActivity` calls `enableEdgeToEdge()` and custom entry screens/top bars consume `WindowInsets.safeDrawing`, including top and horizontal cutout-safe areas; the top-bar surface paints behind the status bar and no fixed status-bar-height constants are used.
+- The approved network exception is limited to explicit downloads of four in-app catalogue entries: Qwen3 1.7B Q4_K_M and multilingual Whisper Tiny/Base/Small. Each entry pins a full repository commit and SHA-256.
+- `HttpURLConnection` is used only in `ModelDownloader`. Downloads stream to private staging files and resume with HTTP Range. The complete file hash and format are verified before the staging file is atomically promoted. The prior installed model is preserved on failure.
+- No background service is used. An interrupted transfer can resume on a later foreground attempt while its staging file remains. An unmetered network is preferred; metered connections require explicit confirmation.
+- `INTERNET` and `ACCESS_NETWORK_STATE` are the only networking permissions. No model search, account, token, telemetry, content upload, or cloud inference is implemented.

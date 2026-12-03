@@ -1,8 +1,8 @@
 # Project progress
 
-**Delivery:** V3 — Final preparation product source complete  
+**Delivery:** V3.1 — Safe-area layout and curated local-model acquisition  
 **Last updated:** 2026-12-03  
-**Current state:** V1/V2/V3 source, documentation, static checks and 77 platform-independent unit tests are complete. Full Android Gradle build, CI artifact and physical-device acceptance remain external release gates.
+**Current state:** V1/V2/V3 features are preserved and V3.1 adds safe-area layout plus a curated Hugging Face download path. Static/source checks are being completed; GitHub Android build and physical-device acceptance remain release gates.
 
 ## Delivery status
 
@@ -11,6 +11,17 @@
 | V1 — Core learning foundation | **Implemented; Android verification pending** | Friendly Compose app, two exam profiles, diagnostic, adaptive planner, original practice exercises, local preferences and responsive phone/tablet shell. |
 | V2 — Local AI and voice tutor | **Implemented; Android/device gate pending** | Local GGUF LLM, multilingual Whisper, push-to-talk recording, examiner/teacher modes, speaking conversation, writing review and local model management. |
 | V3 — Final preparation product | **Implemented; CI/device/release gate pending** | Timed profile-driven mocks, answer navigation, review flags, section submission confirmation, local result history, conservative readiness indicator and Gradle bootstrap. |
+
+## V3.1 implementation status
+
+- Added edge-to-edge configuration and safeDrawing insets for the custom application top bar, onboarding/settings and loading screens. No fixed status-bar-height constants are used.
+- Added a four-entry curated Hugging Face catalogue: Qwen3 1.7B Q4_K_M plus multilingual Whisper Tiny/Base/Small. Every entry uses a full immutable repository commit and a published SHA-256.
+- Added a resumable HTTPS downloader that streams directly into private model staging files, uses HTTP Range, manually validates every HTTPS redirect against Hugging Face-owned host suffixes (maximum five hops), rejects URL credentials/nonstandard ports, enforces model size/free-space limits and reports progress/cancellation. Transfers are started only by explicit user action; metered connections require confirmation.
+- Added SHA-256 verification and same-directory atomic promotion before replacing an installed model. A failed download/checksum/promotion preserves the previous valid model. Manual SAF import remains available and unchanged in product behaviour.
+- Added `INTERNET` and `ACCESS_NETWORK_STATE` permissions solely for the download workflow; no cloud inference, analytics, login, arbitrary repository search, model upload or learner-data transfer was added.
+- Added curated catalogue, download-redirect policy and SHA-256 unit tests; updated CI policy to assert the exact approved merged-APK permissions rather than blanket absence of Internet.
+- Foreground-only limitation: keep the model manager open during transfer. If Android stops the process, the next attempt resumes from the retained private partial file; no background network service is installed.
+- Host Kotlin compilation and smoke tests for the catalogue/download-policy classes passed. Full Android Gradle/Lint/assemble and physical-device download/edge-to-edge tests have not yet been run for V3.1 in this environment; GitHub Actions and device evidence remain required.
 
 ## V3 implemented
 
@@ -34,7 +45,7 @@
 - [x] Fix process-expiry completion metadata so a mock expiring in the background still lands on a valid final item and can be scored.
 - [x] Add regression coverage for within-section navigation, flags, section boundaries, timeout/resume, score aggregation, readiness, persistence migration and payload limits.
 - [x] Add checksum-verified Gradle 9.9.3 launchers for Unix/macOS and Windows; no binary wrapper JAR is committed.
-- [x] CI uses the launcher, runs unit tests/lint/debug+release APK assembly, checks merged APKs for Internet permission and uploads APK/report artifacts.
+- [x] CI uses the launcher, runs unit tests/lint/debug+release APK assembly, checks merged APKs for exactly the approved permissions, and uploads APK/report artifacts.
 
 ## V2 implemented
 
@@ -51,18 +62,17 @@
 - [x] Per-skill diagnostic with indicative confidence and optional self-assessment of productive skills.
 - [x] Weak-skill-first daily plan, spaced practice foundation and 18 original practice activities.
 - [x] Locally persisted settings, diagnostic evidence, exercise completion and writing drafts.
-- [x] Responsive phone/tablet Jetpack Compose UI with no login, no ads and no app Internet permission.
+- [x] Responsive phone/tablet Jetpack Compose UI with no login or ads. V3.1 adds an approved Internet permission for explicit curated model downloads only; all learning and inference remain offline.
 
-## Verification performed in this environment
+## V3.1 verification performed in this environment
 
 - [x] `python3 scripts/verify_project.py` passes repository policy, manifest/resources, version pins, exact two-profile scope, local AI source contracts, mock engine contracts, launcher checksum and CI policy checks.
 - [x] `bash -n gradlew scripts/build-local.sh` passes shell syntax validation.
 - [x] `gradlew` bootstrap was smoke-tested with a synthetic local Gradle distribution fixture and a stubbed checksum tool, exercising successful installation, cached reuse, deliberate checksum rejection, and lock cleanup. This validates launcher control flow only; it does not verify or execute the official Gradle binary.
 - [x] Platform-independent Kotlin domain, exam, content, coach-prompt, mock-exam, persistence and model-validator sources compile with the available Kotlin compiler.
-- [x] **77 platform-independent JUnit test methods passed; 0 failed** using a local JUnit-compatible harness.
-- [x] Three coroutine-wrapper tests are included in the Gradle test suite but were not executed in the host harness because kotlinx-coroutines is not installed in this environment.
-- [x] `scripts/verify_project.py` confirms **80 JUnit test methods** are present in the project.
-- [x] V3 ZIP archive is generated from the source tree, its integrity is checked, the embedded SHA-256 file manifest is regenerated, and the archive is checked for accidental model binaries, APKs or signing keys.
+- [x] The V3.0 host harness previously passed 77 platform-independent test methods. For V3.1, the catalogue, download-policy and model-file-validator sources compiled with the host Kotlin compiler and **18 focused model tests passed** in a local JUnit-compatible harness.
+- [ ] The complete current suite (91 discovered test methods), coroutine-wrapper tests, Android Lint and APK assembly still require the real Gradle/GitHub Actions run; the host has no Android SDK or full Gradle distribution.
+- [x] V3.1 source archive is generated from the source tree, its integrity is checked, the embedded SHA-256 file manifest is regenerated, and the archive is checked for accidental model binaries, APKs or signing keys.
 - [ ] `./gradlew clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease` passes on GitHub Actions with the pinned Android SDK/dependencies.
 - [ ] Debug and unsigned release APK install and run on an arm64 Android phone and tablet.
 - [ ] Airplane-mode test validates all core learning, local LLM, Whisper ASR, Android offline French TTS, mock exams and local feedback.
@@ -78,6 +88,17 @@ This authoring environment has no Android SDK, no installed Gradle and cannot re
 Current native inference artifacts target **arm64-v8a only**. x86_64 emulator support is not claimed. TCF tout public optional writing and speaking modules are currently selected as a pair, not independently. AI feedback and readiness remain indicative practice guidance, not official TCF scoring.
 
 ## Progress log
+
+### 2026-12-03 — V3.1 safe-area and curated model acquisition
+
+- Implemented edge-to-edge rendering and `WindowInsets.safeDrawing` for the custom top bar (top and horizontal safe areas), first-run/settings onboarding and loading screens. The top-bar status label now describes the persistent capability (`IA LOCALE`) rather than implying the device is disconnected while the candidate downloads a model.
+- Added four curated, public Hugging Face model entries: Qwen3 1.7B Q4_K_M and multilingual Whisper Tiny/Base/Small. Each file is pinned to an immutable 40-character commit and a SHA-256 checksum; no arbitrary repository browser or user-supplied URL is exposed.
+- Added a user-initiated HTTPS downloader that streams to private `noBackupFilesDir/models` staging files, checks free space and model size, supports cancellation and HTTP Range resume, and reports transfer progress. Cancellation disconnects an in-flight socket so a stalled read does not hold the staging file open. Downloads are kept in the foreground model-manager screen; a retained partial can be resumed after returning to the screen or restarting the app.
+- Added manual redirect handling (maximum five hops), validating every URL as HTTPS on a Hugging Face-owned delivery host and rejecting credentials, untrusted domains and nonstandard ports. No candidate transcript, recording, prompt, score or learner data is included in download requests.
+- Added full SHA-256 plus GGUF/GGML format verification before same-directory model promotion; a failed download/verification leaves the prior installed model in place. The existing Android document-picker import path remains available.
+- Added tests for immutable catalogue metadata, allowed/rejected delivery URLs and redirect status handling; updated CI to inspect both merged APK permission sets and allow exactly `RECORD_AUDIO`, `INTERNET` and `ACCESS_NETWORK_STATE`. Static repository checks and host Kotlin downloader/catalogue smoke compilation pass.
+- Full Android Gradle/Lint/assemble, live Hugging Face download/resume, safe-area visual inspection and physical-device testing remain unverified here and are tracked in `docs/V3_1_ACCEPTANCE.md`.
+
 
 ### 2026-12-03 — Guard AudioRecord construction against missing/revoked microphone permission
 

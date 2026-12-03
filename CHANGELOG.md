@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.0 — Safe-area layout and curated model downloads (2026-12-03)
+
+- Enable edge-to-edge and apply safe-drawing insets to the custom top bar, onboarding/settings and loading screens.
+- Add curated, immutable Hugging Face entries for Qwen3 1.7B Q4_K_M and multilingual Whisper Tiny/Base/Small.
+- Add user-initiated HTTPS downloads with metered-network confirmation, direct private staging, HTTP Range resume, size limits, SHA-256 verification and atomic model promotion.
+- Preserve manual Android document-picker model import and on-device-only inference/data processing.
+- Scope the `INTERNET` and `ACCESS_NETWORK_STATE` permissions to model acquisition and update repository/CI policy checks accordingly.
+- Validate every HTTPS redirect manually (maximum five hops) against Hugging Face file-delivery host families; reject credentials, untrusted hosts and nonstandard ports.
+- Apply safe-drawing top and horizontal insets to the custom top bar, and safe-drawing insets to onboarding/settings and loading screens.
+- Label the persistent top-bar capability as `IA LOCALE`, which remains accurate while an optional model download is online.
+- Bump Android versionCode to 4 and versionName to 3.1.0.
+
 ## 3.0.3 — Runtime microphone permission guard (2026-12-03)
 
 - Add an independent `RECORD_AUDIO` permission check inside `LocalWavRecorder.start()` immediately before audio capture initialization, in addition to the existing UI permission request.

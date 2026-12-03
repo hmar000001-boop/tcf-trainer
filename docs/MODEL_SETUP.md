@@ -1,53 +1,70 @@
-# Local AI model setup
+# Local AI model setup — V3.1
 
-TCF Trainer does not download model weights. The Android application has no `INTERNET` permission. Download the following files separately in a browser, then import them through **Profil → Modèles locaux** or **Coach IA → Gérer les modèles**.
+TCF Trainer keeps AI inference offline. Model files are not included in the APK. You can either download the curated, SHA-256-pinned files directly from Hugging Face inside the app, or continue importing files through Android's document picker.
 
-## 1. Conversation model (required for AI tutor)
+## 1. Recommended chat model
 
-**Recommended first model:** `ggml-org/Qwen3-1.7B-GGUF`, quantization `Q4_K_M`.
+- Model: Qwen3 1.7B Instruct, GGUF Q4_K_M.
+- Catalogue repository: <https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF>
+- Exact file: `Qwen3-1.7B-Q4_K_M.gguf`.
+- Pinned revision: `daeb8e2d528a760970442092f6bf1e55c3b659eb`.
+- Approximate file size: 1.28 GB.
+- Licence: Apache-2.0.
+- Runtime: `dev.ffmpegkit-maintained:llama-android:0.1.1`.
+- Installation slot: `tcf-chat-model.gguf`.
 
-- Model page: <https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF>
-- File choice: `Q4_K_M` GGUF (approximately 1.28 GB according to the model page).
-- Model licence: Apache-2.0 (verify the model card at download time).
-- Runtime: `llama.cpp` through `dev.ffmpegkit-maintained:llama-android:0.1.1`.
-- Import: select the downloaded `.gguf` file. The app copies it into private storage as `tcf-chat-model.gguf`.
+This is a small local model, not an authoritative TCF assessor. The app's feedback remains indicative practice guidance.
 
-This is a compact starting point, not a guarantee of teacher-level accuracy. Larger models may give better feedback but require more RAM and storage. The current free Android AAR runs CPU/NEON inference on `arm64-v8a`, with no token streaming or Vulkan GPU acceleration.
+## 2. Multilingual French speech recognition
 
-## 2. French speech-recognition model (required for voice dictation)
+All in-app Whisper catalogue choices come from `ggerganov/whisper.cpp` and are multilingual:
 
-**Recommended first model:** Whisper multilingual `ggml-base.bin`.
+| Variant | File name | Approximate size | Recommended use |
+|---|---|---:|---|
+| Tiny | `ggml-tiny.bin` | 77.7 MB | Lower-memory devices; lower accuracy expected |
+| Base | `ggml-base.bin` | 148 MB | Recommended starting point |
+| Small | `ggml-small.bin` | 488 MB | More demanding option for capable devices |
 
-- Model page: <https://huggingface.co/ggerganov/whisper.cpp>
-- File choice: `ggml-base.bin` (approximately 142 MiB; multilingual).
-- Do not choose `ggml-base.en.bin`, `ggml-small.en.bin` or another `.en` file; those are English-only.
-- Smaller multilingual option: `ggml-tiny.bin`.
-- Larger multilingual option: `ggml-small.bin` (slower and uses more memory, but can improve recognition quality).
+- Repository: <https://huggingface.co/ggerganov/whisper.cpp>
+- Pinned revision: `fb5ed9369c26eaf08392504d8446da431e0fffb9`.
+- Licence: MIT.
 - Runtime: `dev.ffmpegkit-maintained:whisper-android:1.0.0`.
-- Import: retain the exact multilingual filename (`ggml-base.bin`, `ggml-small.bin` or `ggml-tiny.bin`). The app validates the filename before copying it to private storage as `whisper-fr.bin`.
+- Installed slot name: `whisper-fr.bin`.
 
-The app uses French recognition (`language = "fr"`) and transcribes a completed recording; it does not stream partial words while the candidate speaks.
+Do not use `.en` files: they are English-only and are not accepted by the local import path.
 
-## 3. Speech output
+## 3. Download inside TCF Trainer
 
-No separate TTS model is bundled. TCF Trainer queries Android's installed TTS voices and selects a French voice only when Android reports `isNetworkConnectionRequired == false`.
-
-To enable spoken examiner responses, install an offline French voice through the Android system's Text-to-speech settings. The exact settings path and available French voices depend on the Android version and device manufacturer. If no suitable offline voice exists, all AI responses remain readable on screen.
-
-## 4. Import steps
-
-1. Download the model files from their model pages in a web browser. Check the publisher and licence on the page.
-2. Keep the expected original file names, especially the Whisper model name.
-3. Open TCF Trainer → **Profil** → **Modèles locaux**.
-4. Tap **Importer** for the conversation model and select the `.gguf` file.
-5. Tap **Importer** for speech recognition and select `ggml-base.bin` (or another supported multilingual file).
-6. Wait for the import copy and validation to complete. Files are copied into app-private storage; the original Downloads copy can be removed later if desired.
+1. Open **Profil → Modèles locaux** or use **Coach IA → Gérer les modèles**.
+2. Under **Coach IA**, choose **Télécharger** for Qwen3 1.7B Q4_K_M.
+3. Under **Reconnaissance vocale**, choose Tiny, Base or Small and tap **Télécharger**.
+4. Use an unmetered connection for large files. When Android reports a metered connection, review the displayed size and explicitly confirm before proceeding.
+5. Keep the app open during the download. Progress is displayed in the model manager; **Annuler** preserves the partial file so a later attempt can resume.
+6. The app checks the pinned file's SHA-256 and format before it replaces an installed model. A failure leaves the previously installed model untouched.
 7. Open **Coach IA**, tap **Charger le coach**, and start an oral or written session.
 
-Allow additional free storage while importing because the app copies the downloaded model into its private directory. As a starting point, reserve several GB for the 1.28 GB Qwen GGUF plus its imported copy and Android's runtime working memory. Model import streams in 1 MiB blocks, enforces the configured per-model maximum and retains at least 64 MiB free during copy. Before loading the GGUF, the app estimates the model's working set as approximately 1.25 times the file size plus 512 MiB and compares it with Android's currently available memory. This is advisory only: it cannot predict every native allocation or device-specific memory limit, and it still lets the candidate attempt a load.
+Downloads use HTTPS and are user initiated. Only the public, immutable model file URL is requested. Candidate data, recordings, prompts and transcripts are not uploaded. Once the models are installed, enable airplane mode to use learning, mock exams, local AI, Whisper and offline French TTS.
 
-## 5. Model integrity and security
+A download is a foreground screen operation; keep the application open. If Android terminates the process or the device restarts, the next download attempt resumes the staged file when it is still present. The application does not run a background network service.
 
-Current import validation checks the expected source filename for Whisper, extension, configured minimum/maximum file size and first four format bytes. GGUF starts with the ASCII bytes `GGUF`. Whisper GGML uses the little-endian integer magic `0x67676d6c`, whose first four file bytes are `lmgg` (not the text string `ggml`). This is format-level validation only: it does not cryptographically authenticate a publisher or validate every tensor. Only import models from the referenced upstream publishers. Checksum verification and signed model manifests remain future hardening requirements.
+## 4. Import from the device
 
-Model files and temporary audio remain in app-private directories. Removing a model from the app deletes its private copy. The app does not scan shared storage or fetch models automatically.
+The previous manual import workflow remains available:
+
+1. Download a compatible model outside the app or copy it to the device.
+2. Open **Profil → Modèles locaux**.
+3. Tap **Importer un fichier** for the target model slot.
+4. Select a `.gguf` file for the chat model, or exactly `ggml-base.bin`, `ggml-small.bin` or `ggml-tiny.bin` for Whisper.
+5. Wait for the copy and file-format validation to finish.
+
+Manually imported files are copied into `noBackupFilesDir/models`. The app validates their name where applicable, extension, minimum/maximum size and format magic. Unlike curated downloads, arbitrary manually imported files do not have a catalogue SHA-256 publisher check.
+
+## 5. Storage and memory
+
+Allow free space for the model itself plus a 64 MiB safety margin. Curated downloads are staged directly in the private model directory and atomically promoted without making a second full-sized copy. Replacing a model temporarily retains the previous valid file until the new model passes integrity checks.
+
+Before loading Qwen, the app estimates working RAM as approximately 1.25 times the file size plus 512 MiB. This is advisory only and cannot predict every native allocation, device-specific memory limit, or performance characteristic. Whisper Small is also significantly more demanding than Tiny or Base. Test the desired variant on the target phone before relying on it for longer study sessions.
+
+## 6. Network and privacy boundary
+
+The manifest contains `INTERNET` and `ACCESS_NETWORK_STATE` for the explicit model-download flow. Android's INTERNET permission is app-wide; the application limits its use through architecture and CI checks. The downloader accepts only built-in catalogue entries, pins full Hugging Face commit IDs, uses HTTPS and manually validates every redirect hop (including CDN/Xet destinations), and sends no candidate content. No runtime inference, speech recognition, TTS, examination or learning feature uses network services. The entire learning app remains usable offline after model/content installation.

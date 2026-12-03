@@ -1,3 +1,5 @@
+> Historical V3 acceptance record. V3.1 supersedes the model-installation no-INTERNET rule with a curated explicit Hugging Face downloader; see `V3_1_ACCEPTANCE.md` for current permissions and privacy boundaries.
+
 # V3 acceptance — mock exams and release hardening
 
 **Scope:** TCF Canada and TCF tout public only. No institution/programme acceptance catalogue.

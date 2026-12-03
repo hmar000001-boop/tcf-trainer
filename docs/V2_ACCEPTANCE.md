@@ -6,11 +6,13 @@
 
 V2 adds a local language model, offline French speech recognition, examiner/teacher roles and AI writing feedback to the V1 learning application. It does not add timed full examination simulations or calibrated TCF score prediction; those remain V3.
 
+> Historical note: the V2 delivery intentionally had no model downloader or Internet permission. V3.1 supersedes that installation-only restriction with a curated, explicitly user-initiated Hugging Face downloader; all inference and learner data remain offline. See `V3_1_ACCEPTANCE.md`.
+
 ## 1. Model lifecycle and import
 
 - [x] Candidate can open the local-model manager from the AI coach or profile settings.
-- [x] Candidate imports a GGUF model via Android Storage Access Framework; the app does not download models.
-- [x] Candidate imports a multilingual Whisper model through the same document picker.
+- [x] At V2 delivery, the candidate imported GGUF models via Android Storage Access Framework. V3.1 adds a second curated download route while preserving this import path.
+- [x] At V2 delivery, the candidate imported a multilingual Whisper model through the same document picker; V3.1 retains this route.
 - [x] Imports are copied into app-private `noBackupFilesDir/models` storage.
 - [x] Model identity is checked using extension, minimum size and file magic before replacing an installed model.
 - [x] Whisper import accepts known multilingual filenames (`ggml-base.bin`, `ggml-small.bin`, `ggml-tiny.bin`) and rejects `.en` names.
@@ -31,7 +33,7 @@ V2 adds a local language model, offline French speech recognition, examiner/teac
 - [x] Context length, CPU thread count and output token count are bounded.
 - [x] AI responses are cleaned of Qwen `<think>` blocks before display.
 - [x] Missing model and load/generation failures produce user-readable status rather than a fake response.
-- [x] App manifest has no `INTERNET` permission.
+- [x] At the original V2 delivery, the app manifest had no `INTERNET` permission; the current V3.1 app adds it only for curated, user-initiated model-file downloads.
 - [ ] Generation latency, tokens/second, RAM peak, thermal impact and battery use benchmarked on low/mid/high hardware.
 - [ ] Native memory/load/unload behaviour stress-tested on physical devices.
 
@@ -79,14 +81,14 @@ V2 adds a local language model, offline French speech recognition, examiner/teac
 
 ## 7. Privacy, packaging and compatibility
 
-- [x] No `INTERNET` permission, cloud AI endpoint, paid API or analytics SDK is introduced.
+- [x] At V2 delivery, no `INTERNET` permission, cloud AI endpoint, paid API or analytics SDK was introduced. V3.1 supersedes the permission rule only for curated model-file downloads.
 - [x] No user recording or conversation is transmitted.
-- [x] AI model files are imported explicitly through the Android document picker.
+- [x] At V2 delivery, model files were imported explicitly through the Android document picker; V3.1 preserves import and adds optional curated downloads.
 - [x] Local model storage is app-private and can be deleted by the candidate.
 - [x] Pinned runtime and model references are documented in `docs/AI_MODEL_CATALOG.md`.
-- [x] CI static checks require V2 AI/audio source files and preserve the offline permission policy.
+- [x] At V2 delivery, CI static checks required V2 AI/audio source files and enforced the no-network baseline. V3.1 supersedes only the model-installation/network portion with the documented curated download exception.
 - [x] Native runtime packaging is restricted to `arm64-v8a` because the selected free AARs do not provide the x86_64 emulator ABI.
-- [x] GitHub Actions workflow is configured to run `testDebugUnitTest lintDebug assembleDebug`, upload the debug APK/reports and fail if the merged APK declares Internet permission.
+- [x] At V2 delivery, GitHub Actions rejected APKs declaring Internet permission. V3.1 replaces this with an exact allowlist for `RECORD_AUDIO`, `INTERNET` and `ACCESS_NETWORK_STATE`.
 - [ ] GitHub Actions `testDebugUnitTest lintDebug assembleDebug` run passes with the pinned dependencies.
 - [ ] Debug APK installed and exercised in airplane mode on at least one phone and one tablet.
 

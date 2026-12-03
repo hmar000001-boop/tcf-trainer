@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Discover installed offline Android TTS engines. No INTERNET permission is declared. -->
+    <!-- INTERNET is used only after an explicit tap to fetch pinned, public Hugging Face model files. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Read connection metering state so mobile-data model downloads require confirmation. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Discover installed offline Android TTS engines. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

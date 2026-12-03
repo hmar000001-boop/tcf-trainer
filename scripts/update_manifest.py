@@ -24,7 +24,7 @@ def included(path: Path) -> bool:
 def main() -> None:
     files = sorted((path for path in ROOT.rglob("*") if included(path)), key=lambda path: path.as_posix())
     lines = [
-        "TCF Trainer — V3 source manifest",
+        "TCF Trainer — V3.1 source manifest",
         "Generated: 2026-12-03",
         f"Files (excluding this manifest): {len(files)}",
         "SHA-256  Path",

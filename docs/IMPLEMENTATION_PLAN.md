@@ -1,7 +1,9 @@
 # Implementation plan — three deliveries
 
+> **Version history:** The original V1/V2 checklists below record the constraints at those deliveries. V3.1 explicitly supersedes the earlier “no app INTERNET permission/no downloader” installation rule with a curated, user-initiated Hugging Face model-file downloader; all inference and learner-data processing remain offline. Current network policy is defined in `docs/V3_1_ACCEPTANCE.md` and `docs/AI_MODEL_CATALOG.md`.
+
 **Product:** TCF Trainer for Android  
-**Plan version:** 3.0  
+**Plan version:** 3.1  
 **Baseline date:** 2026-12-03  
 **Initial exam scope:** TCF Canada and TCF tout public only
 
@@ -48,7 +50,7 @@ Future TCF variants must implement the common exam-profile contract and register
 - [ ] `testDebugUnitTest`, `lintDebug` and `assembleDebug` all succeed.
 - [ ] CI uploads the debug APK and test/lint reports.
 - [ ] No API key, signing key, model download or personal data is required by CI.
-- [ ] The merged Android manifest contains no `android.permission.INTERNET`.
+- [ ] At the original V1 release stage, the merged Android manifest contains no `android.permission.INTERNET` (historical V1 condition; superseded by the explicitly scoped V3.1 model-download permission).
 - [ ] All versions are pinned; no dynamic `+` dependencies are used.
 
 ## V1.1 — Exam-profile contract
@@ -125,7 +127,7 @@ Future TCF variants must implement the common exam-profile contract and register
 - Select only a device-installed French TTS voice marked as not requiring network.
 
 ### Acceptance criteria
-- [ ] No app internet permission, network client, analytics SDK, advertising SDK, account service or cloud inference dependency exists.
+- [ ] At the original V1 release stage, no app internet permission, network client, analytics SDK, advertising SDK, account service or cloud inference dependency existed. The V3.1 scoped model-download exception is documented separately.
 - [ ] Candidate settings, scores, exercise completion and drafts persist after app restart.
 - [ ] Settings can erase profile and all locally stored candidate learning data.
 - [ ] If the device has no French offline TTS voice, the app explains the limitation and provides a transcript path.
@@ -150,7 +152,7 @@ V1 source is considered feature-complete when V1.1–V1.4 are implemented and th
 
 ### Implemented work
 - Add pinned llama.cpp and whisper.cpp Android AAR dependencies behind small service adapters.
-- Import GGUF and multilingual Whisper model files through Android Storage Access Framework; no app downloader or internet permission.
+- At the V2 delivery stage, import GGUF and multilingual Whisper model files through Android Storage Access Framework; V3.1 later adds the explicitly user-initiated curated downloader.
 - Copy imported files into app-private storage and validate filename/extension, size and basic format magic before atomically replacing an installed file.
 - Restrict current native package to `arm64-v8a`; do not claim x86_64 emulator compatibility.
 - Document exact model sources, quantization, licence, storage/RAM guidance and known dependency risks.
@@ -161,7 +163,7 @@ V1 source is considered feature-complete when V1.1–V1.4 are implemented and th
 - [x] A failed import does not replace a previously installed model.
 - [x] The Whisper importer rejects English-only `.en` filenames and accepts named multilingual variants only.
 - [x] Model removal/replacement unloads active native models first.
-- [x] The manifest has no `INTERNET` permission.
+- [x] At the original V2 delivery, the manifest had no `INTERNET` permission; the current V3.1 delivery adds it only for curated user-initiated model downloads.
 - [ ] Signed model manifests, SHA-256 verification and full model metadata validation are implemented (future hardening).
 - [ ] Real device storage, RAM, load-time and thermal benchmarks are recorded.
 
@@ -252,13 +254,13 @@ V1 source is considered feature-complete when V1.1–V1.4 are implemented and th
 ## V2.6 — CI, documentation and release verification
 
 ### Implemented work
-- Extend static repository checks to require local inference, audio, model manager and offline permission contracts.
+- Extend static repository checks to require local inference, audio, model manager and scoped-network permission contracts.
 - Add prompt and model file validator unit tests.
 - Document model setup, offline data flow, dependency licenses and V2 acceptance status.
 
 ### Acceptance criteria
 - [x] Unit tests cover V1 domain/profile behaviour plus V2 prompt and file-format contracts.
-- [x] Static verifier checks no `INTERNET` permission and both local AI adapters are present.
+- [x] At the original V2 delivery, static verification rejected `INTERNET`; V3.1 replaces the blanket rule with a narrow source-level transport and merged-APK permission allowlist. Both local AI adapters remain present.
 - [x] CI workflow runs tests, Android Lint and debug APK assembly and uploads artifacts.
 - [ ] GitHub Actions build is green with the actual AAR artifacts.
 - [ ] Phone and tablet installation and airplane-mode end-to-end test are recorded.
@@ -276,7 +278,7 @@ The selected free native AARs are CPU/NEON and `arm64-v8a` only. Their documente
 
 **Objective:** deliver full profile-aware timed mock exams, transparent scoring/readiness evidence, durable local results and a release-hardened repository. V3 completes the three-delivery product architecture; it does not claim a signed production release until external CI and device gates pass.
 
-## V3.1 — Timed mock examination engine
+## V3 feature phase — Timed mock examination engine
 
 ### Implemented
 - Deterministic mock plans for TCF Canada and TCF tout public, using the shared profile definitions and original local practice content.
@@ -328,13 +330,13 @@ The selected free native AARs are CPU/NEON and `arm64-v8a` only. Their documente
 - Checkpoint and input bounds, active-item/time checks, process-death recovery and result-history safeguards.
 - Pinned Android/Gradle/Kotlin/Compose/native AI dependencies without dynamic versions.
 - Unix/macOS and Windows checksum-verifying Gradle bootstrap launchers. The launchers are intentionally self-bootstrapping scripts rather than the standard Gradle Wrapper JAR; the first run downloads the pinned Gradle distribution and verifies its SHA-256 before execution.
-- CI runs repository policy checks, JVM tests, debug/release Lint, debug/release APK assembly and checks that neither APK requests Android INTERNET permission.
+- At the original V3 checkpoint, CI rejected the INTERNET permission. V3.1 supersedes that rule with an exact allowlist for `RECORD_AUDIO`, `INTERNET` and `ACCESS_NETWORK_STATE`, with transport confined to user-initiated curated model downloads.
 - CI uploads debug/unsigned-release APKs and test/lint reports.
 
 ### Acceptance criteria
 - [x] `scripts/verify_project.py` enforces the exact two-profile scope, absence of admission catalogue fields/network SDKs, dependency pins, source contracts and metadata consistency.
 - [x] `./gradlew` and `gradlew.bat` bootstrap Gradle 9.9.3 and verify the published SHA-256 before executing the build.
-- [x] CI invokes `clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease` and checks both APK manifests for no `android.permission.INTERNET`.
+- [x] CI invokes `clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease`; current V3.1 CI checks both APK manifests for exactly the three approved permissions and rejects any additional permission.
 - [x] 77 platform-independent Kotlin/JUnit test methods pass in the available host harness; 3 coroutine-helper tests remain in the Gradle test suite but were not executable in the host harness because the required coroutine runtime is absent.
 - [x] The synthetic Gradle bootstrap fixture passes the valid-checksum install path and rejects a deliberately incorrect checksum.
 - [ ] The first full GitHub Actions Android build/lint run is green and linked in `docs/PROGRESS.md`.
@@ -355,8 +357,35 @@ The source package is complete, but these release gates require Android SDK/Grad
 
 ## Global definition of done
 
-A feature is done only when its behaviour is reachable, error/empty/permission/offline states are handled, deterministic logic has tests, critical UI journeys have instrumented/device evidence, accessibility and adaptive layouts are checked, and documentation/progress are updated. The app remains free and local-only: no account backend, app Internet permission, advertising, analytics or cloud inference.
+A feature is done only when its behaviour is reachable, error/empty/permission/offline states are handled, deterministic logic has tests, critical UI journeys have instrumented/device evidence, accessibility and adaptive layouts are checked, and documentation/progress are updated. The app remains free and local-first: no account backend, advertising, analytics or cloud inference. The only app networking path is explicit, pinned model-file download.
 
 ## CI policy
 
-Every pull request and main-branch push must run repository verification, unit tests, Android Lint and APK assembly. V3 additionally checks both debug and unsigned-release APK manifests for the absence of Internet permission. Instrumented UI/device tests and signed release remain explicit external gates until the workflow and hardware evidence exist.
+Every pull request and main-branch push must run repository verification, unit tests, Android Lint and APK assembly. V3.1 checks both debug and unsigned-release APK manifests for exactly the microphone permission plus the two approved model-download networking permissions. Instrumented UI/device tests and signed release remain explicit external gates until the workflow and hardware evidence exist.
+
+
+# Delivery V3.1 — system insets and curated model acquisition
+
+**Objective:** correct edge-to-edge layout on modern Android and make supported local models easier to install without changing the local-inference/privacy model. The prior manual document-picker import remains available.
+
+## V3.1.1 — Safe-area layout
+
+- Enable Android edge-to-edge from `MainActivity`.
+- Apply `WindowInsets.safeDrawing` to custom top bars, loading and onboarding/settings entry screens. Do not hardcode status-bar heights or stack duplicate system-bar padding.
+- Verify cutouts, gesture/three-button navigation, landscape and tablet layouts on devices.
+
+## V3.1.2 — Curated Hugging Face models
+
+- Add a compile-time catalogue containing Qwen3 1.7B GGUF Q4_K_M and multilingual Whisper Tiny/Base/Small only.
+- Pin repository commit IDs, exact filenames, approximate sizes, licence identifiers and SHA-256 hashes.
+- Allow HTTPS downloads only when the candidate taps the model action; use unmetered connections by default and ask before using a metered connection.
+- Stream to app-private `noBackupFilesDir/models` staging files, support HTTP Range resume and cancellation, enforce model size/free-space bounds, and verify SHA-256 plus file magic before atomic promotion.
+- Preserve the existing Android SAF import path and the old installed model when a download/verification/promotion fails.
+- Do not add background work, arbitrary Hugging Face search, accounts, tokens, telemetry, uploads or remote inference.
+
+## V3.1 acceptance
+
+- Static policy checker allows only `RECORD_AUDIO`, `INTERNET` and `ACCESS_NETWORK_STATE`, and confines network client code to `ModelDownloader` plus the fixed catalogue.
+- Unit tests validate catalogue size, immutable revisions, file names, hash metadata and local SHA-256 calculation.
+- GitHub Actions runs unit tests, debug/release Lint and debug/unsigned-release APK assembly, then verifies merged APK permissions.
+- Physical-device tests must still establish safe-area appearance, resumable downloads, metered-network confirmation, checksum rejection, model installation and airplane-mode inference. See `docs/V3_1_ACCEPTANCE.md`.

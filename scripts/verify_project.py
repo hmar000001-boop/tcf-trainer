@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static release-policy and repository-consistency checks for TCF Trainer V3."""
+"""Static release-policy and repository-consistency checks for TCF Trainer V3.1."""
 
 from __future__ import annotations
 
@@ -24,6 +24,8 @@ REQUIRED_DOCS = [
     "docs/V2_ACCEPTANCE.md",
     "docs/V3_ACCEPTANCE.md",
     "docs/MODEL_SETUP.md",
+    "docs/AI_MODEL_CATALOG.md",
+    "docs/V3_1_ACCEPTANCE.md",
     "docs/OFFLINE_AI.md",
     "docs/PROGRESS.md",
     "docs/ARCHITECTURE.md",
@@ -59,10 +61,16 @@ def main() -> None:
         item.attrib.get(ANDROID_NS + "name", "")
         for item in manifest.findall("uses-permission")
     }
-    if "android.permission.INTERNET" in permissions:
-        fail("TCF Trainer must not declare android.permission.INTERNET")
-    if "android.permission.RECORD_AUDIO" not in permissions:
-        fail("V2/V3 voice practice requires the RECORD_AUDIO runtime permission")
+    expected_permissions = {
+        "android.permission.RECORD_AUDIO",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+    }
+    if permissions != expected_permissions:
+        fail(
+            "The app manifest must declare exactly RECORD_AUDIO plus the two scoped "
+            f"model-download permissions; found {sorted(permissions)}"
+        )
 
     for resource_path in (ROOT / "app/src/main/res").rglob("*.xml"):
         try:
@@ -140,8 +148,8 @@ def main() -> None:
         fail("Expected minSdk 26 and targetSdk 36")
     if "kotlinOptions" in app_build:
         fail("AGP built-in Kotlin must not use the legacy android.kotlinOptions DSL")
-    if not re.search(r"versionCode\s*=\s*3", app_build) or 'versionName = "3.0.0"' not in app_build:
-        fail("V3 must use Android versionCode 3 and versionName 3.0.0")
+    if not re.search(r"versionCode\s*=\s*4", app_build) or 'versionName = "3.1.0"' not in app_build:
+        fail("V3.1 must use Android versionCode 4 and versionName 3.1.0")
     if 'abiFilters += setOf("arm64-v8a")' not in app_build:
         fail("The V2 native inference artifacts require an explicit arm64-v8a ABI filter")
     if "libs.llama.android" not in app_build or "libs.whisper.android" not in app_build:
@@ -168,8 +176,11 @@ def main() -> None:
         "platforms;android-37.1",
         "build-tools;36.0.0",
         "./gradlew clean testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease",
-        "Verify merged APK remains offline",
+        "Verify merged APK networking permissions are narrowly scoped",
         "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.RECORD_AUDIO",
+        "EXPECTED_PERMISSIONS",
     ):
         if required_ci_value not in ci_workflow:
             fail(f"GitHub Actions workflow is missing required build configuration: {required_ci_value}")
@@ -184,6 +195,10 @@ def main() -> None:
         "app/src/main/java/org/tcftrainer/app/audio/LocalWavRecorder.kt",
         "app/src/main/java/org/tcftrainer/app/ui/screens/CoachScreen.kt",
         "app/src/main/java/org/tcftrainer/app/ui/screens/ModelManagerScreen.kt",
+        "app/src/main/java/org/tcftrainer/app/model/ModelCatalog.kt",
+        "app/src/main/java/org/tcftrainer/app/model/ModelDownloader.kt",
+        "app/src/main/java/org/tcftrainer/app/model/ModelDownloadPolicy.kt",
+        "app/src/main/java/org/tcftrainer/app/model/ModelDownloadNetwork.kt",
         "app/src/main/java/org/tcftrainer/app/mock/MockExamDomain.kt",
         "app/src/main/java/org/tcftrainer/app/mock/MockExamQuestionBank.kt",
         "app/src/main/java/org/tcftrainer/app/mock/MockExamPersistenceCodec.kt",
@@ -193,6 +208,105 @@ def main() -> None:
     for relative_path in required_sources:
         if not (ROOT / relative_path).is_file():
             fail(f"Required V2/V3 implementation source is missing: {relative_path}")
+
+    # Network access is deliberately confined to the curated model downloader and
+    # the connectivity classifier. Do not introduce general-purpose HTTP clients.
+    downloader_path = "app/src/main/java/org/tcftrainer/app/model/ModelDownloader.kt"
+    network_status_path = "app/src/main/java/org/tcftrainer/app/model/ModelDownloadNetwork.kt"
+    policy_path = "app/src/main/java/org/tcftrainer/app/model/ModelDownloadPolicy.kt"
+    for path in (ROOT / "app/src/main/java").rglob("*.kt"):
+        source = path.read_text(encoding="utf-8")
+        relative = path.relative_to(ROOT).as_posix()
+        if relative not in (downloader_path, policy_path) and any(
+            token in source for token in ("HttpURLConnection", "java.net.", "openConnection()", "Socket(")
+        ):
+            fail(f"Network transport is only allowed in {downloader_path} and URL policy in {policy_path}: {relative}")
+        if relative != network_status_path and any(
+            token in source for token in ("ConnectivityManager", "NetworkCapabilities")
+        ):
+            fail(f"Network-state inspection is only allowed in {network_status_path}: {relative}")
+
+    catalog = read("app/src/main/java/org/tcftrainer/app/model/ModelCatalog.kt")
+    downloader = read(downloader_path)
+    download_policy = read(policy_path)
+    download_network = read(network_status_path)
+    model_store = read("app/src/main/java/org/tcftrainer/app/model/ModelStore.kt")
+    expected_catalogue = {
+        "qwen3-1-7b-q4-k-m",
+        "whisper-tiny",
+        "whisper-base",
+        "whisper-small",
+    }
+    catalogue_ids = set(re.findall(r'id = "([a-z0-9-]+)"', catalog))
+    if not expected_catalogue.issubset(catalogue_ids) or len(catalogue_ids & expected_catalogue) != 4:
+        fail("V3.1 catalogue must contain exactly the four approved Qwen/Whisper model IDs")
+    for required_token in (
+        "QWEN_REVISION",
+        "WHISPER_REVISION",
+        "daeb8e2d528a760970442092f6bf1e55c3b659eb",
+        "fb5ed9369c26eaf08392504d8446da431e0fffb9",
+        "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5",
+        "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
+        "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+        "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+        "https://huggingface.co/$repository/resolve/$revision/$fileName?download=true",
+        "fun isCurated(entry: ModelCatalogEntry)",
+    ):
+        if required_token not in catalog:
+            fail(f"Curated model catalogue metadata/allow-list is incomplete: {required_token}")
+    if re.search(r"ggml-[a-z]+\.en\.bin", catalog, re.IGNORECASE):
+        fail("English-only Whisper models must not appear in the curated French catalogue")
+
+    for required_token in (
+        "instanceFollowRedirects = false",
+        "openFollowingAllowedRedirects",
+        "MAX_REDIRECTS = 5",
+        "connection.getHeaderField(\"Location\")",
+        "Range",
+        "currentCoroutineContext().ensureActive()",
+        "invokeOnCompletion(",
+        "onCancelling = true",
+        "connection.disconnect()",
+        "ModelDownloadPolicy.isAllowedUrl(target)",
+        "Accept-Encoding",
+    ):
+        if required_token not in downloader:
+            fail(f"Curated downloader security/resume contract is missing: {required_token}")
+    for required_token in (
+        'url.protocol.equals("https", ignoreCase = true)',
+        'host == "huggingface.co"',
+        'host.endsWith(".huggingface.co")',
+        'host == "hf.co"',
+        'host.endsWith(".hf.co")',
+        'url.userInfo == null',
+        'url.port == -1 || url.port == 443',
+    ):
+        if required_token not in download_policy:
+            fail(f"Hugging Face redirect host policy is incomplete: {required_token}")
+    for required_token in ("ConnectivityManager", "isActiveNetworkMetered", "NET_CAPABILITY_INTERNET"):
+        if required_token not in download_network:
+            fail(f"Metered/offline download gating is incomplete: {required_token}")
+    for required_token in ("noBackupFilesDir", "downloadStagingFile", "ModelFileValidator.sha256", "promoteValidatedFile"):
+        if required_token not in model_store:
+            fail(f"Private model download installation contract is incomplete: {required_token}")
+    if "INTERNET" not in read("app/src/main/AndroidManifest.xml"):
+        fail("The manifest must include INTERNET for explicit model downloads")
+    if "ACCESS_NETWORK_STATE" not in read("app/src/main/AndroidManifest.xml"):
+        fail("The manifest must include ACCESS_NETWORK_STATE for mobile-data confirmation")
+
+    activity = read("app/src/main/java/org/tcftrainer/app/MainActivity.kt")
+    app_ui = read("app/src/main/java/org/tcftrainer/app/ui/TcfTrainerApp.kt")
+    if "enableEdgeToEdge()" not in activity:
+        fail("MainActivity must enable Android edge-to-edge rendering")
+    top_bar = app_ui.split("private fun AppTopBar()", 1)[-1].split("@Composable", 1)[0]
+    if not re.search(
+        r"Row\(\s*modifier = Modifier\.fillMaxWidth\(\)\s*\.windowInsetsPadding\(WindowInsets\.safeDrawing\.only\(WindowInsetsSides\.Top\s*\+\s*WindowInsetsSides\.Horizontal\)\)",
+        top_bar,
+        re.S,
+    ):
+        fail("The top-bar content must consume safeDrawing top insets inside its background surface")
+    if "windowInsetsPadding(WindowInsets.safeDrawing)" not in app_ui:
+        fail("Onboarding and loading screens must respect safe drawing insets")
 
     for token in (
         "Llama.loadModel",
@@ -333,16 +447,17 @@ def main() -> None:
     if "TCF Trainer V3" not in readme or "./gradlew" not in readme:
         fail("README must describe V3 and the self-bootstrapping Gradle launcher")
     changelog = read("CHANGELOG.md")
-    if "## 3.0.0" not in changelog:
-        fail("Changelog is missing the V3 3.0.0 release")
+    if "## 3.0.0" not in changelog or "## 3.1.0" not in changelog:
+        fail("Changelog must retain the V3 release and include V3.1.0")
 
-    print("PASS: offline manifest, TTS discovery and valid Android resources")
+    print("PASS: exactly scoped permissions, TTS discovery and valid Android resources")
     print("PASS: exactly two exam profiles; no institution/programme acceptance catalogue or network SDK")
     print("PASS: pinned AGP/Kotlin/Gradle/Compose/AI dependencies and arm64 native runtime")
     print("PASS: SHA-256 verified Gradle bootstrap for Unix and Windows")
     print("PASS: V2 local AI/ASR/audio lifecycle and V3 mock/timer/scoring/readiness/persistence contracts")
-    print("PASS: V3 user-facing copy is current and source manifest SHA-256 entries match")
-    print(f"PASS: {test_count} JUnit test methods discovered; V3 repository metadata is consistent")
+    print("PASS: V3.1 safe-area, curated Hugging Face download and offline inference contracts")
+    print("PASS: V3.1 user-facing copy is current and source manifest SHA-256 entries match")
+    print(f"PASS: {test_count} JUnit test methods discovered; V3.1 repository metadata is consistent")
 
 
 if __name__ == "__main__":

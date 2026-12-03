@@ -1,6 +1,6 @@
 package org.tcftrainer.app.model
 
-/** Supported local model slots. The app deliberately imports user-selected files; it never downloads them. */
+/** Supported private model slots for manual import and the separately curated downloader. */
 enum class ModelKind(
     val fileName: String,
     val extension: String,

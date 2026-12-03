@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -111,14 +116,18 @@ private fun TcfTrainerAppContent(repository: LearnerRepository) {
     }
     val data = learnerData ?: LearnerData()
     if (!data.settings.isConfigured || editingSettings) {
-        OnboardingScreen(
-            initialSettings = if (editingSettings) data.settings else null,
-            onCancel = if (editingSettings) ({ editingSettings = false }) else null,
-        ) { settings ->
-            coroutineScope.launch {
-                repository.saveSettings(settings)
-                editingSettings = false
-                selectedTabName = AppTab.HOME.name
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                OnboardingScreen(
+                    initialSettings = if (editingSettings) data.settings else null,
+                    onCancel = if (editingSettings) ({ editingSettings = false }) else null,
+                ) { settings ->
+                    coroutineScope.launch {
+                        repository.saveSettings(settings)
+                        editingSettings = false
+                        selectedTabName = AppTab.HOME.name
+                    }
+                }
             }
         }
         return
@@ -272,9 +281,14 @@ private fun TcfTrainerAppContent(repository: LearnerRepository) {
 
 @Composable
 private fun AppTopBar() {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("🌿", style = MaterialTheme.typography.headlineSmall)
@@ -284,7 +298,7 @@ private fun AppTopBar() {
                 Text("Ton coach de français", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.weight(1f))
-            Pill("HORS LIGNE", background = MaterialTheme.colorScheme.primaryContainer)
+            Pill("IA LOCALE", background = MaterialTheme.colorScheme.primaryContainer)
         }
     }
 }
@@ -321,7 +335,7 @@ private fun AppNavigationRail(selected: AppTab, onSelect: (AppTab) -> Unit) {
 private fun LoadingScreen() {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

@@ -11,7 +11,7 @@ A completely free, offline French-learning app that evaluates a candidate's star
 ## Non-negotiable product rules
 
 1. Free: no subscription, ads, paid model API or mandatory account.
-2. Offline: V1 app has no `INTERNET` permission; future model inference and speech processing stay on-device.
+2. Offline-first: V1 originally had no `INTERNET` permission. V3.1 declares it for explicitly requested, pinned model-file downloads; Android's permission is app-wide, so the restriction is architectural and CI-enforced rather than an OS per-feature sandbox. Model inference, speech processing and learner-data features stay on-device.
 3. Privacy: candidate profile, writing drafts and progress remain in app-private storage.
 4. Exam scope: exactly TCF Canada and TCF tout public in the initial release.
 5. Extensibility: new exam versions implement the common exam-profile contract.
@@ -53,7 +53,7 @@ The planner is deterministic and explainable. It prioritizes the greatest gap to
 
 ### V2 local AI and voice
 
-- Candidate can import local GGUF and multilingual Whisper model files through Android's document picker; the app itself never downloads models.
+- Candidate can manually import local GGUF and multilingual Whisper files or explicitly download a reviewed, SHA-256-pinned entry from the curated Hugging Face catalogue.
 - llama.cpp runs the local examiner and teacher prompts. Examiner mode does not provide in-task coaching; teacher mode provides pedagogical explanations after a task.
 - Whisper performs turn-based French audio transcription. The candidate can review/edit text before using it in the conversation.
 - Speech output is limited to an installed French Android TTS voice that declares it does not require a network connection. Text remains available without such a voice.
@@ -94,7 +94,7 @@ The planner is deterministic and explainable. It prioritizes the greatest gap to
 |---|---|---|
 | NFR-01 | Android phones and tablets | Responsive Compose navigation; manual device matrix required before release |
 | NFR-02 | Minimum Android API 26 | Gradle configuration |
-| NFR-03 | Core V1 learning works without network | No INTERNET permission plus airplane-mode device test |
+| NFR-03 | Core learning and all AI inference work without network after model setup | The only network capability is user-initiated download of pinned model files; complete airplane-mode smoke test required |
 | NFR-04 | No cloud inference or paid API | Manifest/dependency/CI policy check |
 | NFR-05 | Local progress persists | DataStore repository implementation and device relaunch test |
 | NFR-06 | UI remains responsive | Non-blocking Flow/Coroutine data operations; real-device profiling pending |

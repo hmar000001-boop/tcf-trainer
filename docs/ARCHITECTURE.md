@@ -2,11 +2,11 @@
 
 ## Principles
 
-- Offline-first; Android manifest must never request `android.permission.INTERNET`.
+- Offline-first; `INTERNET` is permitted only for explicitly started, pinned Hugging Face model-file downloads. All AI inference, transcription, learner data and learning features remain local.
 - Domain logic is pure Kotlin wherever practical and independent of Compose.
 - Exam formats are data supplied through `ExamProfileProvider` and `ExamProfileCatalog`.
 - The only initial exam profiles are TCF Canada and TCF tout public. There is no institution/programme acceptance model.
-- Candidate AI, audio and model files stay on the device; model files are imported through Android Storage Access Framework.
+- Candidate AI, audio, learner data and installed model files stay on the device. Models can be manually imported through Android Storage Access Framework or fetched from the curated Hugging Face catalogue with explicit user action.
 - Deterministic rules (exam section format, word counts, diagnostics and study-plan ordering) do not depend on generative AI.
 - Native model runtimes are hidden behind small adapters so they can be replaced without rewriting the UI or learning engines.
 
@@ -27,7 +27,10 @@ org.tcftrainer.app
   model/
     ModelKind.kt                       Two local model slots and accepted file names
     ModelFileValidator.kt               Basic file extension/size/magic validation
-    ModelStore.kt                       SAF import, app-private storage, replace/remove
+    ModelStore.kt                       SAF import, private staging, checksum-gated promote/remove
+    ModelCatalog.kt                     Four pinned Qwen/Whisper Hugging Face files
+    ModelDownloader.kt                  HTTPS Range resume, size limits, redirect host allowlist
+    ModelDownloadNetwork.kt             Metered/unmetered/offline connection classification
   content/                              Original activities and word-count helpers
   data/                                 Learner repository and Preferences DataStore adapter
   domain/                               CEFR estimates, diagnostics and adaptive planner
@@ -52,10 +55,10 @@ The repository remains one Android Gradle module. Package boundaries make native
 3. `ExerciseCatalog`, `DiagnosticEngine` and `StudyPlanEngine` create original profile-aware practice and recommendations.
 4. Candidate progress and writing drafts are saved in Preferences DataStore.
 
-## V2 AI and audio data flow
+## Local AI and audio data flow
 
-1. Candidate downloads optional model files outside the app and selects them through Android's document picker.
-2. `ModelStore.prepare()` performs interrupted-import recovery on `Dispatchers.IO` before the model manager enables controls. `ModelStore` copies the selected file into `noBackupFilesDir/models`, validates filename/extension, minimum/maximum size and basic file signature, then replaces the installed model while retaining an extension-preserving backup. Startup recovery restores a valid backup if an import was interrupted.
+1. Candidate can import optional model files through Android's document picker or explicitly download one of the four pinned files from the V3.1 Hugging Face catalogue. No candidate content is sent during a model transfer.
+2. `ModelStore.prepare()` performs interrupted-import recovery on `Dispatchers.IO` before the model manager enables controls. Manual SAF imports are copied into `noBackupFilesDir/models`; curated model downloads are streamed into catalogue-specific private staging files in the same directory and can resume with HTTP Range. `ModelStore` checks the pinned SHA-256 and file magic before promoting a downloaded staging file. Both paths retain the previous valid model until replacement succeeds; startup recovery restores a valid backup if a replacement was interrupted.
 3. `LocalTutorEngine` loads a GGUF model via llama.cpp. Model generation runs on `Dispatchers.IO` and is serialized with a coroutine `Mutex`; native resources are unloaded when the candidate leaves the coach or changes a model.
 4. `CoachPromptBuilder` constructs a role-specific system prompt. Examiner mode prohibits teaching hints and corrections; teacher mode explains writing/speaking issues.
 5. Candidate can type or record a response. `LocalWavRecorder` uses `AudioRecord` to capture 16 kHz mono PCM16 and writes a temporary WAV file in app cache.
@@ -75,7 +78,7 @@ The repository remains one Android Gradle module. Package boundaries make native
 
 ## Local model contract
 
-Two model slots exist: `CHAT` (`.gguf`) and `WHISPER` (`.bin`). The supported initial model candidates and setup instructions are documented in `MODEL_SETUP.md` and `AI_MODEL_CATALOG.md`. Model validation is intentionally format-level only (extension, size bounds and a four-byte magic prefix); it does not cryptographically authenticate files or inspect all tensor metadata. This remains a known limitation: users should import model files from the documented upstream sources and verify model provenance independently.
+Two model slots exist: `CHAT` (`.gguf`) and `WHISPER` (`.bin`). The curated catalogue pins Qwen3 1.7B Q4_K_M and multilingual Whisper Tiny/Base/Small to full Hugging Face commit IDs and SHA-256 values. The downloader manually follows at most five redirects and validates every destination as HTTPS on Hugging Face or its `hf.co` file-delivery domains, without credentials or nonstandard ports. Downloaded files receive both checksum and format validation before installation. Manually imported files retain format-level checks (filename where applicable, extension, size bounds and four-byte magic) but do not receive an upstream publisher checksum check. The validator does not inspect every tensor or guarantee that a model is performant or safe for a particular device.
 
 ## Speech output contract
 
@@ -95,4 +98,4 @@ Mock task deadlines use an epoch timestamp so they can survive process death. Th
 
 ## CI and build contract
 
-GitHub Actions checks repository policy, runs unit tests, debug/release Android Lint, builds debug and unsigned release APKs, inspects both merged manifests for absence of `android.permission.INTERNET` and uploads reports/artifacts. `./gradlew` and `gradlew.bat` self-bootstrap the pinned Gradle distribution and verify the official SHA-256 before use; they are not the standard Gradle Wrapper JAR. The free native llama.cpp/Whisper AARs currently package `arm64-v8a` only, so x86_64 emulator support is not claimed. The full Android build remains unverified until a green CI run is attached to progress documentation.
+GitHub Actions checks repository policy, runs unit tests, debug/release Android Lint, builds debug and unsigned release APKs, verifies that merged manifests contain only the approved `RECORD_AUDIO`, `INTERNET` and `ACCESS_NETWORK_STATE` permissions, and uploads reports/artifacts. Static policy checks restrict HTTP transport to the curated model downloader and connectivity inspection to the metering classifier. `./gradlew` and `gradlew.bat` self-bootstrap the pinned Gradle distribution and verify the official SHA-256 before use; they are not the standard Gradle Wrapper JAR. The free native llama.cpp/Whisper AARs currently package `arm64-v8a` only, so x86_64 emulator support is not claimed. The full Android build remains unverified until a green CI run is attached to progress documentation.
